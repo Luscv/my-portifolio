@@ -1,59 +1,58 @@
 ---
 title: Demand Forecasting & Inventory Replenishment
 shortTitle: Import Planning & Demand Forecasting
-abstract: From SQL Server replenishment heuristics across 300+ product profiles to an ongoing Python forecasting approach, grounded in historical reconstruction and temporal backtesting.
+abstract: "PlanImport compares three approaches to import planning. The global LightGBM reduced five-month WAPE from 37.20% to 31.16% versus a moving average, and a historical simulation tested how forecast errors affect safety stock."
 discipline: Forecasting & operations
 order: 6
-status: Work in progress
-statusDetail: Completed work includes SQL Server-based replenishment heuristics across 300+ product profiles. The Python forecasting approach, historical data reconstruction, and temporal backtesting remain under development.
-tags: [SQL Server, Python, Forecasting, Backtesting]
+status: Documented project
+statusDetail: "The public repository includes sanitized code and aggregate results from the original study. Operational parameters are illustrative; the original data, trained models, and private integrations are not included."
+tags: [Python, SQL, LightGBM, Temporal backtesting, Inventory simulation]
 visual: forecast
-pendingLinks: [Public methodology documentation, Publishable code or notebook]
+links:
+  - label: "PlanImport on GitHub"
+    url: "https://github.com/Luscv/PlanImport"
+  - label: "Modeling decisions and validation"
+    url: "https://github.com/Luscv/PlanImport/blob/main/reports/metodologia.md"
+  - label: "Detailed forecasting results"
+    url: "https://github.com/Luscv/PlanImport/blob/main/reports/avaliacao.md"
+  - label: "Replenishment simulation"
+    url: "https://github.com/Luscv/PlanImport/blob/main/reports/reposicao.md"
 ---
 
 ## Context & problem
 
-The business context is **inventory replenishment and import planning**. The work connects an existing operational approach, based on SQL Server heuristics, with an ongoing exploration of Python-based demand forecasting.
-
-The completed heuristics span **300+ product profiles**. That figure describes the scope of the work; it is not a claim about predictive accuracy, cost savings, or business impact.
+How much should you order today when replenishment takes months and stockouts can hide demand? PlanImport separates two decisions: **how much demand to expect** and **how much safety stock to hold** against forecast error.
 
 ## Data & approach
 
-Historical data reconstruction is part of the Python approach under development. Reliable temporal evaluation depends on knowing what information would actually have been available at each decision point.
-
-This public description intentionally excludes business identifiers, customer or supplier records, product-level data, internal schemas, and proprietary decision rules. No company-specific data is included in the portfolio.
+Each time series groups equivalent items for planning. The monthly history distinguishes observed zeros from periods before the first positive observation. Availability signals help identify where observed volumes may understate demand. They do not tell us how much demand went unobserved. The evaluation therefore includes a separate analysis excluding months with nonpositive opening stock, a full stockout, or unknown availability.
 
 ## Methods & implementation
 
-### Completed: replenishment heuristics
+- **M0: Moving average.** Repeats the average of the last three closed months.
+- **M1: Availability-adjusted heuristic.** Uses six months of history, with stock availability and seasonal adjustments.
+- **M2: Global LightGBM.** Fits one Tweedie regression model per horizon for the next five months. Each model learns from multiple series using lagged features, rolling statistics, availability signals, and calendar variables. Inactive series receive a zero forecast.
 
-SQL Server-based heuristics support the replenishment and import-planning context across more than 300 product profiles. The public description is limited to this confirmed scope. Implementation details and operational results have not been provided for publication.
-
-### In development: demand forecasting
-
-The Python forecasting approach is ongoing. Historical reconstruction and temporal backtesting are part of that work. A final model family, production forecasting pipeline, and model-selection outcome have not been established here.
+The public code includes illustrative SQL, Python data preparation, training, backtesting, and local purchase-suggestion generation. Experiments with separate models for frequent and intermittent demand helped motivate the shared model. The final evaluation still checks those groups separately.
 
 ## Experiments & validation
 
-**Temporal backtesting is under development.** Evaluation must preserve the ordering of information in time: a forecast should be assessed against observations that were not available when it was made.
+The backtest splits training and test data by target month, selects the number of trees on temporal blocks within training, and compares methods only on common observations. The five-month comparison also requires all five horizons for the same forecast origin. A truncation test checks that removing future months does not change earlier features. A strictly prospective replay would additionally rebuild the training cutoff for each forecast origin and use records as they existed at that date.
 
-The following items remain to be documented as the work matures:
+## Forecast results
 
-- The forecast horizon and the cadence of replenishment decisions.
-- The construction and availability of historical observations.
-- Baselines, evaluation windows, and treatment of sparse demand.
-- Error measures and how they relate to replenishment decisions.
+| Metric | M0 | M1 | M2 |
+| --- | ---: | ---: | ---: |
+| Monthly WAPE | 53.71% | 62.37% | **48.23%** |
+| Five-month cumulative WAPE | 37.20% | 42.78% | **31.16%** |
+| Five-month cumulative bias | +4.92% | +18.63% | **+1.86%** |
 
-These are documentation requirements, not claims that the corresponding experiments have been completed.
+The five-month cumulative WAPE fell **16% relative to M0** and **27% relative to M1**. The improvement was not uniform: on intermittent series, the M1 heuristic had lower five-month WAPE than LightGBM (**42.71% vs. 46.57%**). On inactive series, the zero rule missed reactivations.
 
-## Results & visualizations
+## From forecasts to purchase suggestions
 
-There are no verified forecasting scores, operational improvements, or experiment plots to publish yet. The illustration above shows the concept of a historical window and a holdout period; its line is schematic and contains no business data.
-
-Completed heuristic work and ongoing forecasting experiments will remain separate in future updates. Results will be added only when they are supported by a documented evaluation and suitable for public release.
+The policy sums expected demand during the replenishment window, adds safety stock calibrated from historical errors, and subtracts available stock. In the documented simulation of **windows with positive demand**, the M2 policy calibrated at the 90% quantile covered **90.3%** of windows in full, compared with **70.8%** for M1. Relative excess stock was **76.1%** for M2 and **75.7%** for M1. The calibration quantile is a policy setting; coverage is an observed simulation result.
 
 ## Limitations & future work
 
-The forecasting approach remains exploratory. The immediate work is to develop historical reconstruction and temporal backtesting, then document model comparisons and their limits.
-
-Any future public examples must use publishable or clearly labeled synthetic data. Public project documentation excludes confidential business information and unsupported impact claims.
+The results are **historical estimates**, not measured savings or attained service levels. The inventory simulation lacks a complete history of orders in transit. The public release preserves aggregate results and sanitized code but cannot reproduce the original evaluation without the excluded inputs. Automated integration with an inventory system, recurring retraining, and monitoring remain outside the public implementation.
