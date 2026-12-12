@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import { compareProjects, tierColor, tierRank } from '../lib/projects';
+import { compareProjects, tierColor, tierRank, tiers } from '../lib/projects';
 import { withBase } from '../lib/paths';
 
 const projects = (await getCollection('projects')).sort(compareProjects);
@@ -17,7 +17,7 @@ const disciplines = [
   { name: 'AI Engineering', from: ['Probability', 'Python', 'Software engineering', 'Algorithms', 'Data structures'], skills: ['BM25', 'ChromaDB', 'Gemini', 'RAGAS'] },
 ];
 
-type Node = { name: string; x: number; y: number; w: number; h: number; col: number; projects: string[]; color?: string };
+type Node = { name: string; x: number; y: number; w: number; h: number; col: number; projects: string[]; color?: string; tier?: (typeof tiers)[number] };
 const usedIn = (skill: string) => projects.filter(p => p.data.tags.includes(skill));
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 // Each group bows outwards, so a layer reads as a cluster of neurons rather than a column of a table.
@@ -27,7 +27,7 @@ const skills: Node[] = disciplines.flatMap((d, group) => d.skills.map((name, i) 
   .map(({ name, group, x }, i) => {
     const used = usedIn(name);
     const best = [...used].sort((a, b) => tierRank(a.data.tier) - tierRank(b.data.tier))[0];
-    return { name, x, y: 20 + i * 40.5 + group * 16, w: 172, h: 28, col: 3, projects: used.map(p => p.id), color: best ? tierColor[best.data.tier] : undefined };
+    return { name, x, y: 20 + i * 40.5 + group * 16, w: 172, h: 28, col: 3, projects: used.map(p => p.id), tier: best?.data.tier ?? 'common', color: best ? tierColor[best.data.tier] : undefined };
   });
 const topics: Node[] = roots.flatMap(r => r.topics.map((name, i) => ({ name, x: 252 + bow(i, r.topics.length) * 16 })))
   .map(({ name, x }, i) => ({ name, x, y: 24 + i * 53, w: 160, h: 28, col: 1, projects: [] }));
@@ -50,6 +50,23 @@ const layers = [rootNodes, topics, discNodes, skills];
 const weights = layers.slice(1).flatMap((layer, i) => layers[i].flatMap((a, j) => layer.filter((_, k) => (j * 5 + k * 3) % (i === 1 ? 2 : 4) === 0).map(b => curve([a, b]))));
 // A forward pass: each layer fires after the one before it.
 const step = 1.2;
+
+// Narrow and upright screens: the same network read top to bottom, with only foundations and disciplines named.
+const spread = (i: number, n: number) => 180 + (i - (n - 1) / 2) * 120;
+const inputs = roots.map((r, i) => ({ name: r.name, x: spread(i, roots.length), y: 34 }));
+const hidden = roots.flatMap(r => r.topics.map(name => ({ name, root: r.name }))).map((t, i, all) => ({ ...t, x: 18 + i * (324 / (all.length - 1)), y: 117 }));
+const areas = disciplines.map((d, i) => ({
+  name: d.name, from: d.from, x: spread(i, disciplines.length), y: 204,
+  skills: d.skills.map(s => find(s, skills)).sort((a, b) => tiers.indexOf(a.tier!) - tiers.indexOf(b.tier!)),
+  projects: projects.filter(p => discNodes[i].projects.includes(p.id)),
+}));
+const drop = (a: { x: number; y: number }, b: { x: number; y: number }) => `M${a.x} ${a.y}L${b.x} ${b.y}`;
+// Every node of a layer meets every node of the next, faintly: texture only, as in the wide figure.
+const mesh = [...inputs.flatMap(a => hidden.map(b => drop(a, b))), ...hidden.flatMap(a => areas.map(b => drop(a, b)))];
+const strands = [
+  ...hidden.map(t => ({ col: 0, d: drop(inputs.find(r => r.name === t.root)!, t), areas: areas.filter(a => a.from.includes(t.name)).map(a => a.name) })),
+  ...areas.flatMap(a => a.from.map(name => ({ col: 1, d: drop(hidden.find(t => t.name === name)!, a), areas: [a.name] }))),
+];
 const chamfer = (n: Node) => `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h - 9}l-9 9h${9 - n.w}z`;
 ---
 <figure class="skill-graph">
@@ -72,6 +89,26 @@ const chamfer = (n: Node) => `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h - 
       </g>)}
     </svg>
   </div>
+  <div class="graph-compact">
+    <svg viewBox="0 0 360 210" role="img" aria-label="Mathematics, programming and computing feed a layer of topics that connects to data science, machine learning engineering and AI engineering">
+      {mesh.map(d => <path class="weight" d={d} />)}
+      {strands.map(s => <path class:list={['link', { 'is-lit': s.areas.includes(areas[0].name) }]} data-areas={s.areas.join('|')} d={s.d} />)}
+      {strands.map((s, i) => <path class="pulse" d={s.d} pathLength="1" style={`--delay:${(s.col * step + (i % 5) * 0.07).toFixed(2)}s`} />)}
+      {inputs.map(n => <g><circle class="input" cx={n.x} cy={n.y} r="6" /><text x={n.x} y="16" text-anchor="middle">{n.name}</text></g>)}
+      {hidden.map(n => <circle class="neuron" cx={n.x} cy={n.y} r="3.5" style={`--delay:${step.toFixed(2)}s`} />)}
+      {areas.map((a, i) => <circle class:list={['output', { 'is-lit': i === 0 }]} data-areas={a.name} cx={a.x} cy={a.y} r="6" />)}
+    </svg>
+    <div class="graph-areas" role="group" aria-label="Choose a discipline">
+      {areas.map((a, i) => <button class:list={['nx-btn', 'nx-chamfer', 'graph-area', { 'is-active': i === 0 }]} type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-area={a.name}>{a.name}</button>)}
+    </div>
+    {areas.map(a => (
+      <div class="graph-panel" data-panel={a.name}>
+        <p class="graph-panel-name">{a.name}</p>
+        <ul class="graph-skills">{a.skills.map(s => <li class={`nx-tag nx-chamfer nx-tag--${s.tier}`}>{s.name}</li>)}</ul>
+        <p class="graph-projects">Used in {a.projects.map(p => <a href={withBase(`work/${p.id}/`)}>{p.data.shortTitle || p.data.title}</a>)}</p>
+      </div>
+    ))}
+  </div>
   <figcaption class="graph-readout" aria-live="polite">
     <span class="graph-hint">Hover or select a node to trace its path; arrow keys move between nodes.</span>
     <span class="graph-used" hidden>
@@ -85,7 +122,7 @@ const chamfer = (n: Node) => `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h - 
   const figure = document.querySelector<HTMLElement>('.skill-graph');
   if (figure) {
     const nodes = [...figure.querySelectorAll<SVGGElement>('[data-node]')];
-    const edges = [...figure.querySelectorAll<SVGPathElement>('.link, .pulse')];
+    const edges = [...figure.querySelectorAll<SVGPathElement>('.graph-scroll .link, .graph-scroll .pulse')];
     const hint = figure.querySelector<HTMLElement>('.graph-hint')!;
     const used = figure.querySelector<HTMLElement>('.graph-used')!;
     let pinned: SVGGElement | undefined;
@@ -131,6 +168,15 @@ const chamfer = (n: Node) => `M${n.x - n.w / 2} ${n.y - n.h / 2}h${n.w}v${n.h - 
         if (event.key.startsWith('Arrow')) { event.preventDefault(); move(n, event.key)?.focus(); }
       });
     });
+    const areas = [...figure.querySelectorAll<HTMLButtonElement>('.graph-area')];
+    const select = (name: string) => {
+      areas.forEach(button => { const on = button.dataset.area === name; button.classList.toggle('is-active', on); button.setAttribute('aria-pressed', String(on)); });
+      figure.querySelectorAll<HTMLElement>('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
+      figure.querySelectorAll<SVGElement>('.graph-compact [data-areas]').forEach(link => link.classList.toggle('is-lit', link.dataset.areas!.split('|').includes(name)));
+    };
+    areas.forEach(button => button.addEventListener('click', () => select(button.dataset.area!)));
+    figure.querySelectorAll<HTMLElement>('.graph-panel-name').forEach(title => { title.hidden = true; });
+    select(areas[0].dataset.area!);
     const pause = figure.querySelector<HTMLButtonElement>('.graph-pause')!;
     pause.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
     pause.addEventListener('click', () => pause.setAttribute('aria-pressed', String(figure.classList.toggle('is-paused'))));

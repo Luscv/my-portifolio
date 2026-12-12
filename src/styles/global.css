@@ -201,6 +201,24 @@ main:focus { outline: none; }
 .graph-readout { min-height: 36px; margin-top: var(--space-2); font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
 .graph-used b { color: var(--ink); }
 .graph-used a { margin-left: var(--space-3); }
+.graph-compact { display: none; }
+@media (max-width: 720px), (orientation: portrait) and (max-width: 1100px) {
+  .graph-scroll, .graph-swipe, .graph-readout { display: none !important; }
+  .graph-compact { display: grid; gap: var(--space-4); max-width: 460px; margin: var(--space-4) auto 0; }
+  .skill-graph .graph-compact svg { min-width: 0; overflow: visible; }
+  .graph-compact text { fill: var(--ink); font: 500 13px var(--font-mono); }
+  .graph-compact .input { fill: var(--bg-000); stroke: var(--secondary); stroke-width: 2; }
+  .graph-compact .weight { opacity: .1; }
+  .graph-compact .output { fill: var(--bg-000); stroke: var(--primary); stroke-width: 2; }
+  .graph-compact .output.is-lit { fill: var(--primary); }
+  .graph-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: calc(-1 * var(--space-4)); }
+  .graph-area { min-height: 48px; padding: var(--space-1); font-size: 11px; line-height: 1.35; white-space: normal; justify-content: center; text-align: center; }
+  .graph-skills { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .graph-panel { display: grid; gap: var(--space-3); }
+  .graph-panel[hidden] { display: none; }
+  .graph-panel-name { font-family: var(--font-display); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--primary); }
+  .graph-projects { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+}
 @keyframes figure-signal { 0% { stroke-dashoffset: 1; opacity: 1; } 24% { stroke-dashoffset: 0; opacity: 1; } 24.1%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes neuron-fire { 0% { transform: scale(1.9); fill: var(--yellow); } 14% { transform: scale(1); } }
 

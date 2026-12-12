@@ -21,7 +21,7 @@ const toc = headings.filter(heading => heading.depth === 2);
 ---
 <BaseLayout title={data.title} description={data.abstract} article>
   <article class="case-study container">
-    <a class="back-link" href={withBase('#work')}>◀ All work</a>
+    <a class="back-link" href={withBase('#work')}>← All work</a>
     <header class="case-header">
       <p class="nx-section-head__index">CASE_{String(number).padStart(2, '0')} // {data.discipline}{data.year && ` · ${data.year}`}</p>
       <span class={`nx-tag nx-chamfer nx-tag--${data.tier} case-tier`}>{data.tier}</span>
@@ -42,9 +42,9 @@ const toc = headings.filter(heading => heading.depth === 2);
       <div class="article-content"><div class="prose"><Content /></div>
         {data.figures.length > 0 && <section class="workbook-gallery" aria-labelledby="figures-title"><h2 id="figures-title">{data.galleryTitle}</h2><div class:list={['workbook-figures', { 'figures-full': data.galleryLayout === 'full' }]}>{data.figures.map(figure => <figure class="nx-chamfer"><Image src={figure.image} alt={figure.alt} format="png" loading="lazy" /><figcaption><h3>{figure.title}</h3><p>{figure.caption}</p></figcaption></figure>)}</div>{data.galleryNote && <p class="gallery-note">{data.galleryNote}</p>}</section>}
         {(data.tableau || data.visual === 'tableau' || data.tableauUrl) && <TableauEmbed url={data.tableauUrl} title={data.tableauTitle} />}
-        <section class="project-resources" aria-labelledby="resources-title"><h2 id="resources-title">Source & supporting work</h2>{data.links.length > 0 && <ul>{data.links.map(link => <li><a href={link.url}>{link.label} ↗</a></li>)}</ul>}{data.downloads.length > 0 && <ul>{data.downloads.map(item => <li><a href={withBase(item.file)} download>{item.label}</a></li>)}</ul>}{data.pendingLinks.length > 0 && <div class="pending-resources"><p>Links not yet provided</p><ul>{data.pendingLinks.map(label => <li>{label}</li>)}</ul></div>}</section>
+        <section class="project-resources" aria-labelledby="resources-title"><h2 id="resources-title">Source & supporting work</h2>{data.links.length > 0 && <ul>{data.links.map(link => <li><a href={link.url}>{link.label} →</a></li>)}</ul>}{data.downloads.length > 0 && <ul>{data.downloads.map(item => <li><a href={withBase(item.file)} download>{item.label}</a></li>)}</ul>}{data.pendingLinks.length > 0 && <div class="pending-resources"><p>Links not yet provided</p><ul>{data.pendingLinks.map(label => <li>{label}</li>)}</ul></div>}</section>
       </div>
     </div>
-    {count > 1 && <nav class="next-project" aria-label="Next project"><a class="nx-chamfer" href={withBase(`work/${next.id}/`)}><span class="nx-section-head__index">Next case ▶</span><span class="next-title">{next.data.title}</span></a></nav>}
+    {count > 1 && <nav class="next-project" aria-label="Next project"><a class="nx-chamfer" href={withBase(`work/${next.id}/`)}><span class="nx-section-head__index">Next case →</span><span class="next-title">{next.data.title}</span></a></nav>}
   </article>
 </BaseLayout>
