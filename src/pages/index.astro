@@ -1,32 +1,144 @@
 ---
-import { compareProjects } from '../lib/projects';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ProjectRow from '../components/ProjectRow.astro';
-import SignalStudy from '../components/SignalStudy.astro';
-import Arrow from '../components/Arrow.astro';
-import Asterisk from '../components/Asterisk.astro';
-import FieldnotesSection from '../components/FieldnotesSection.astro';
-import ProfilePortrait from '../components/ProfilePortrait.astro';
-import { profile } from '../data/site';
+import ProjectCard from '../components/ProjectCard.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import SkillGraph from '../components/SkillGraph.astro';
+import DotField from '../components/DotField.astro';
+import { compareProjects } from '../lib/projects';
+import { withBase } from '../lib/paths';
+import { education, experience, highlights, languages, profile, tracks } from '../data/site';
 const projects = (await getCollection('projects', ({ data }) => data.featured)).sort(compareProjects);
+const count = (track: string) => projects.filter(p => p.data.track === track).length;
+const tabs = [
+  { id: 'all', label: 'All', count: projects.length },
+  ...[['ai', 'AI'], ['forecasting', 'Forecasting'], ['risk', 'Credit risk'], ['statistics', 'Statistics'], ['analytics', 'Analytics']]
+    .map(([id, label]) => ({ id, label, count: count(id) })).filter(tab => tab.count),
+];
 ---
 <BaseLayout>
-  <section class="hero container" aria-labelledby="hero-title">
-    <div class="hero-topline"><p class="eyebrow"><span class="small-star" aria-hidden="true"><Asterisk /></span> Data science & applied research</p><p class="mono hero-note">A portfolio by Lucas Barros</p></div>
-    <div class="hero-grid">
-      <div class="hero-title-block"><h1 id="hero-title">Finding structure<br />in the <em>uncertain.</em></h1><p class="hero-description">I’m Lucas, a Data Scientist focused on applied statistics. I use statistical thinking and machine learning to turn complex problems into considered work.</p><a class="text-link hero-link" href="#work">Explore selected work<span aria-hidden="true">↓</span></a></div>
-      <SignalStudy />
+  <div class="landing">
+    <DotField />
+    <div class="container landing-grid">
+      <section class="hero nx-enter" aria-labelledby="hero-title">
+        <p class="label-wide hero-roles">{profile.roles.join(' // ')}</p>
+        <h1 id="hero-title">Finding structure in the <span class="hero-accent">uncertain.</span></h1>
+        <p class="body-lg hero-lead">I’m {profile.name}. Every dataset hides a meaning. My craft is to unravel it.</p>
+        <div class="actions">
+          <a class="nx-btn nx-btn--primary nx-chamfer" href="#work">View work ▼</a>
+          <a class="nx-btn nx-btn--secondary nx-chamfer" href={withBase(profile.resume)} download>Download CV</a>
+          <a class="nx-btn nx-btn--ghost" href={profile.github}>GitHub ↗</a>
+          <a class="nx-btn nx-btn--ghost" href={profile.linkedin}>LinkedIn ↗</a>
+        </div>
+      </section>
+      <div class="hero-graph"><SkillGraph /></div>
     </div>
-    <div class="hero-bottom mono"><span>Statistical modeling</span><span>Machine learning</span><span>Forecasting</span><span>Applied research</span></div>
+  </div>
+  <section class="container" aria-labelledby="results-title">
+    <h2 class="sr-only" id="results-title">Results in production work</h2>
+    <dl class="metric-strip">
+      {highlights.map((m, i) => <div class:list={['nx-metric nx-chamfer', { 'is-focus': i === 0 }]}><dt class="nx-metric__label">{m.label}</dt><dd class="nx-metric__value">{m.mark && <span class="nx-metric__unit"><span aria-hidden="true">{m.mark} </span><span class="sr-only">down </span></span>}{m.value}<span class="nx-metric__unit">{m.unit}</span></dd><dd class="nx-metric__ctx">{m.context}</dd></div>)}
+    </dl>
+    <p class="metric-source">Production work at CPE Tecnologia; forecast and fulfillment figures come from backtesting and simulation. The case files below use public or sanitized data and report their own figures.</p>
   </section>
-  <section class="work-section container" id="work" aria-labelledby="work-title">
-    <div class="section-heading"><div><p class="eyebrow">01 / The practice</p><h2 id="work-title">Selected work<span class="section-count mono">({String(projects.length).padStart(2, '0')})</span></h2></div><p>Problems, methods, and the<br class="desktop-break" /> thinking in between.</p></div>
-    <div class="project-list">{projects.map((project, index) => <ProjectRow project={project} index={index} />)}</div>
+
+  <section class="container section" id="work" aria-labelledby="work-title">
+    <SectionHeader index="01" topic="Selected work" id="work-title">
+      <Fragment slot="title">Case files</Fragment>
+      Projects documented with their sources: the problem, the method, and what the evidence supports.
+    </SectionHeader>
+    <div class="nx-tabs work-tabs" role="tablist" aria-label="Filter projects by area" hidden>
+      {tabs.map((tab, i) => <button class="nx-tab nx-chamfer" type="button" role="tab" id={`tab-${tab.id}`} data-track={tab.id} aria-controls="project-panel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{tab.label}<span class="nx-tab__count">{String(tab.count).padStart(2, '0')}</span></button>)}
+    </div>
+    <div class="project-grid" id="project-panel">
+      {projects.map((project, index) => <ProjectCard project={project} index={index} />)}
+    </div>
   </section>
-  <section class="about-section container" id="about" aria-labelledby="about-title">
-    <div class="about-label"><p class="eyebrow">02 / Behind the work</p><ProfilePortrait /></div>
-    <div class="about-content"><h2 id="about-title">Data science.<br /><em>An art of statistical thinking.</em></h2><div class="about-body"><p>My focus is Data Science. I’m interested in what happens when scientific methodology meets the creative art of statistical reasoning.</p><p>I hold a postgraduate degree in <strong>Statistics for AI and Data Science at PUC Minas</strong>, with an interest in applied research and reproducible machine learning.</p><p>This portfolio brings together documented projects, work in progress, and the questions that guide them.</p></div><a class="text-link" href={profile.github}>Find me on GitHub<Arrow diagonal /></a><dl class="about-details"><div><dt>Focus</dt><dd>Data Science & Applied Statistics</dd></div><div><dt>Specialization</dt><dd>Specializing in credit risk<br /><span>Modeling & risk management</span></dd></div><div><dt>Interests</dt><dd>Applied research<br />Reproducible ML</dd></div></dl></div>
+
+  <section class="container section" id="method" aria-labelledby="method-title">
+    <SectionHeader index="02" topic="Method" id="method-title">
+      <Fragment slot="title">Data science. <span class="section-title-accent">An art of statistical thinking.</span></Fragment>
+      My work sits where statistics, machine learning and business decisions meet, especially forecasting and financial risk. It starts in data science and continues into the engineering that keeps a model running.
+    </SectionHeader>
+    <div class="track-grid">
+      {tracks.map(track => <article class="nx-panel nx-chamfer">
+        <header class="nx-panel__head"><h3 class="nx-panel__title">{track.title}</h3></header>
+        <p>{track.text}</p>
+        <ul class="tag-row" aria-label={`${track.title} tools and methods`}>{track.tags.map(tag => <li class="nx-tag nx-chamfer nx-tag--data">{tag}</li>)}</ul>
+      </article>)}
+    </div>
   </section>
-  <FieldnotesSection />
+
+  <section class="container section" id="experience" aria-labelledby="experience-title">
+    <SectionHeader index="03" topic="Log" id="experience-title">
+      <Fragment slot="title">Experience</Fragment>
+      More than three years across data science, analytics and software development.
+    </SectionHeader>
+    <div class="log-grid">
+      <ol class="nx-quests">
+        {experience.map(job => <li class:list={['nx-quest nx-chamfer', { 'is-active': job.current }]}>
+          <span class="nx-quest__icon" aria-hidden="true">{job.code}</span>
+          <div>
+            <h3 class="nx-quest__title">{job.title}</h3>
+            <p class="nx-quest__sub">{job.company}</p>
+            <ul>{job.points.map(point => <li>{point}</li>)}</ul>
+          </div>
+          <p class="nx-quest__when">{job.period}</p>
+        </li>)}
+      </ol>
+      <div class="nx-panel nx-chamfer">
+        <header class="nx-panel__head"><h3 class="nx-panel__title">Education</h3></header>
+        <ul class="education">
+          {education.map(item => <li><h4>{item.title}</h4><p>{item.school} · {item.period}{item.note && <span class="status"> · {item.note}</span>}</p></li>)}
+        </ul>
+        <p class="languages">{languages}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section" id="contact" aria-labelledby="contact-title">
+    <SectionHeader index="04" topic="Contact" id="contact-title">
+      <Fragment slot="title">Open a channel</Fragment>
+      {profile.location}. Open to remote roles.
+    </SectionHeader>
+    <div class="nx-brackets">
+      <div class="nx-panel nx-chamfer contact-panel">
+        <p>Working on forecasting, credit risk, or putting a model into production? Write to me.</p>
+        <div class="actions">
+          <a class="nx-btn nx-btn--secondary nx-chamfer" href={`mailto:${profile.email}`}>Send email</a>
+          <a class="nx-btn nx-btn--secondary nx-chamfer" href={withBase(profile.resume)} download>Download CV</a>
+          <a class="nx-btn nx-btn--secondary nx-chamfer" href={profile.linkedin}>LinkedIn ↗</a>
+          <a class="nx-btn nx-btn--secondary nx-chamfer" href={profile.github}>GitHub ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </BaseLayout>
+<script>
+  // Without this script every project stays listed and the filter is not offered.
+  const list = document.querySelector<HTMLElement>('.work-tabs');
+  if (list) {
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panel = document.getElementById('project-panel')!;
+    const cards = [...panel.querySelectorAll<HTMLElement>('[data-track]')];
+    const select = (tab: HTMLButtonElement) => {
+      tabs.forEach(t => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; });
+      cards.forEach(card => { card.hidden = tab.dataset.track !== 'all' && card.dataset.track !== tab.dataset.track; });
+      panel.setAttribute('aria-labelledby', tab.id);
+    };
+    list.hidden = false;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tabs[0].id);
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', event => {
+        const to = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        const next = tabs[(to + tabs.length) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
+  }
+</script>

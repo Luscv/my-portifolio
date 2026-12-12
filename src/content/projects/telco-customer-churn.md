@@ -2,7 +2,9 @@
 title: Telco Customer Churn
 abstract: Predictive analysis of the Telco Customer Churn dataset from Kaggle, using exploratory analysis, logistic regression, and decision trees in R and Quarto.
 discipline: Statistical modeling
-order: 4
+order: 6
+tier: uncommon
+track: statistics
 status: Documented project
 statusDetail: The Kaggle data source, predictive objective, and modeling approach are documented. Experiment details and measured model performance will be added with their supporting analysis.
 tags: [R, Quarto, Logistic regression, Decision trees]

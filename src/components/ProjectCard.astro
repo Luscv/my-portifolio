@@ -1,0 +1,23 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import ProjectVisual from './ProjectVisual.astro';
+import { withBase } from '../lib/paths';
+import { tierColor, trackLabel } from '../lib/projects';
+interface Props { project: CollectionEntry<'projects'>; index: number; }
+const { project, index } = Astro.props;
+const { data } = project;
+---
+<a class="nx-card nx-chamfer" href={withBase(`work/${project.id}/`)} style={`--tag-c:${tierColor[data.tier]}`} data-track={data.track} aria-labelledby={`card-${project.id}`} aria-describedby={`card-${project.id}-desc`}>
+  <span class="nx-card__tier" aria-hidden="true"></span>
+  <div class="nx-card__body">
+    <div class="nx-card__media">
+      {data.cover ? <Image src={data.cover} alt="" widths={[400, 720]} sizes="(max-width: 720px) 100vw, 380px" loading="lazy" /> : <ProjectVisual kind={data.visual} />}
+    </div>
+    <div class="nx-card__eyebrow"><span>CASE_{String(index + 1).padStart(2, '0')} · {trackLabel[data.track].toUpperCase()}</span><span class={`nx-tag nx-chamfer nx-tag--${data.tier}`}>{data.tier}</span></div>
+    <h3 class="nx-card__title" id={`card-${project.id}`}>{data.shortTitle || data.title}</h3>
+    <p class="nx-card__desc" id={`card-${project.id}-desc`}>{data.abstract}</p>
+    {data.metrics.length > 0 && <div class="nx-card__metrics">{data.metrics.map(m => <div class="nx-card__metric"><b>{m.value}</b><span>{m.label}</span></div>)}</div>}
+    <div class="nx-card__tags">{data.tags.slice(0, 4).map(tag => <span class="nx-tag nx-chamfer nx-tag--common">{tag}</span>)}</div>
+  </div>
+</a>

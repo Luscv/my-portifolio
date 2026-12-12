@@ -3,6 +3,11 @@ title: Hybrid Search RAG
 abstract: A question-answering system for CSV data that combines exact-match and semantic retrieval, computes business metrics with pandas, and cites its sources.
 discipline: Applied AI & Information Retrieval
 order: 2
+tier: legendary
+track: ai
+metrics:
+  - { value: "3,202", label: "records indexed" }
+  - { value: "13", label: "eval questions" }
 status: Documented project
 statusDetail: A reusable Python prototype demonstrated on Northwind, with a scope check, deterministic analytics, and an evaluation harness.
 tags: [Python, ChromaDB, BM25, Gemini, pandas, RAGAS]
@@ -48,9 +53,9 @@ The notebook measures abstention F1, context recall, numerical value recall, and
 
 ## What the reference answers show
 
-- **P01, exact lookup:** Côte de Blaye costs **US$263.50** per unit in product record 38.
+- **P01, exact lookup:** Côte de Blaye costs **US\$263.50** per unit in product record 38.
 - **P07, out of scope:** Northwind contains Nancy Davolio's employee record, but not her salary. The expected answer is to abstain.
-- **P10, period comparison:** the reference totals for Germany are **US$117,320.16** in 1997 and **US$77,557.32** in 1998. The latter covers January through May only, so the totals do not establish a year-over-year decline.
+- **P10, period comparison:** the reference totals for Germany are **US\$117,320.16** in 1997 and **US\$77,557.32** in 1998. The latter covers January through May only, so the totals do not establish a year-over-year decline.
 - **P13, data quality:** the reference report documents **209 malformed source rows** repaired for unescaped commas.
 
 ## Limitations

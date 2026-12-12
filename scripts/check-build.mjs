@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { resolve, relative, join, extname } from 'node:path';
+import { resolve, relative, join, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import { deploymentSettings } from '../config/deployment.mjs';
 
@@ -11,12 +11,6 @@ async function files(directory) {
   return (await Promise.all((await readdir(directory, { withFileTypes: true })).map(entry => entry.isDirectory() ? files(join(directory, entry.name)) : join(directory, entry.name)))).flat();
 }
 const built = await files(root);
-for (const file of built) {
-  const path = relative(root, file).split('\\').join('/');
-  if (path.startsWith('media/') && /\.md$/i.test(path)) {
-    failures.push(`${path}: move this Fieldnotes Markdown entry to src/content/fieldnotes/. Keep only the video and caption files in public/media/. See docs/midia.md.`);
-  }
-}
 const htmlFiles = built.filter(file => file.endsWith('.html'));
 assert.ok(htmlFiles.length >= 2, 'Expected a homepage and a 404 page.');
 const pageUrl = file => new URL(base + relative(root, file).split('\\').join('/').replace(/index\.html$/, ''), site);
@@ -30,7 +24,7 @@ async function checkReference(raw, from, label) {
   if (!url.pathname.startsWith(base)) { failures.push(`${label}: path escapes configured base: ${raw}`); return; }
   const path = decodeURIComponent(url.pathname.slice(base.length));
   let target = resolve(root, path);
-  if (target !== root && !target.startsWith(`${root}/`)) { failures.push(`${label}: path escapes output: ${raw}`); return; }
+  if (target !== root && !target.startsWith(root + sep)) { failures.push(`${label}: path escapes output: ${raw}`); return; }
   try {
     if ((await stat(target)).isDirectory()) target = join(target, 'index.html');
     await stat(target);
@@ -59,11 +53,6 @@ for (const [file, html] of htmlByPath) {
   for (const match of html.matchAll(/<meta property="og:(?:url|image)" content="([^"]+)"/g)) await checkReference(match[1], url, label);
   for (const match of html.matchAll(/<img\b[^>]*>/g)) {
     if (!/\balt="[^"]*"/.test(match[0]) || !/\bwidth="\d+"/.test(match[0]) || !/\bheight="\d+"/.test(match[0])) failures.push(`${label}: image missing dimensions or alt attribute`);
-  }
-  for (const match of html.matchAll(/<video\b[^>]*>/g)) {
-    const tag = match[0];
-    if (!/\bcontrols(?:\s|>|=)/.test(tag) || /\bautoplay(?:\s|>|=)/.test(tag)) failures.push(`${label}: videos must have controls and must not autoplay`);
-    if (!/\bwidth="\d+"/.test(tag) || !/\bheight="\d+"/.test(tag) || !/\baria-label(?:ledby)?="[^"]+"/.test(tag)) failures.push(`${label}: video missing dimensions or accessible name`);
   }
 }
 for (const file of built.filter(file => extname(file) === '.css')) {

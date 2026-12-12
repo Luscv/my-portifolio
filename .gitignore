@@ -7,3 +7,7 @@ dist/
 .DS_Store
 *.log
 .cache/
+
+# local-only material (personal PDFs, design previews)
+design system/
+.hallmark/

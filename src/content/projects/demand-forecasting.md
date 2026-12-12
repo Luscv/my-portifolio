@@ -3,7 +3,12 @@ title: Demand Forecasting & Inventory Replenishment
 shortTitle: Import Planning & Demand Forecasting
 abstract: "PlanImport compares three approaches to import planning. The global LightGBM reduced five-month WAPE from 37.20% to 31.16% versus a moving average, and a historical simulation tested how forecast errors affect safety stock."
 discipline: Forecasting & operations
-order: 6
+order: 1
+tier: legendary
+track: forecasting
+metrics:
+  - { value: "31.16%", label: "5-month WAPE" }
+  - { value: "90.3%", label: "coverage, sim." }
 status: Documented project
 statusDetail: "The public repository includes sanitized code and aggregate results from the original study. Operational parameters are illustrative; the original data, trained models, and private integrations are not included."
 tags: [Python, SQL, LightGBM, Temporal backtesting, Inventory simulation]

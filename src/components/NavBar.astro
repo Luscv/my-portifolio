@@ -1,0 +1,28 @@
+---
+import { profile } from '../data/site';
+import { withBase } from '../lib/paths';
+interface Props { current?: 'work'; }
+const { current } = Astro.props;
+const links = [['work', 'Work'], ['method', 'Method'], ['experience', 'Experience'], ['contact', 'Contact']];
+---
+<header class="site-header">
+  <nav class="nx-nav nx-chamfer container" aria-label="Main navigation">
+    <a class="nx-nav__brand" href={withBase()} aria-label={`${profile.name}, homepage`}>{profile.name.toUpperCase()} <span class="brand-role" aria-hidden="true">// DS · ML · AI</span></a>
+    <button class="nx-btn nx-btn--ghost nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden>Menu</button>
+    <ul class="nx-nav__links" id="nav-links">
+      {links.map(([id, label]) => <li><a class:list={['nx-tab', { 'is-active': current === id }]} href={withBase(`#${id}`)}>{label}</a></li>)}
+    </ul>
+    <p class="nx-nav__status"><span class="nx-dot" aria-hidden="true"></span>Open to remote</p>
+  </nav>
+</header>
+<script>
+  const nav = document.querySelector<HTMLElement>('.nx-nav')!;
+  const toggle = nav.querySelector<HTMLButtonElement>('.nav-toggle')!;
+  const set = (open: boolean) => { nav.classList.toggle('is-open', open); toggle.setAttribute('aria-expanded', String(open)); };
+  // Without this script the links are always listed; with it they collapse behind a button on small screens.
+  toggle.hidden = false;
+  nav.classList.add('is-collapsible');
+  toggle.addEventListener('click', () => set(!nav.classList.contains('is-open')));
+  nav.querySelectorAll('#nav-links a').forEach(a => a.addEventListener('click', () => set(false)));
+  nav.addEventListener('keydown', event => { if (event.key === 'Escape') { set(false); toggle.focus(); } });
+</script>

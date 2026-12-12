@@ -1,8 +1,6 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 const httpsUrl = z.url({ protocol: /^https$/ }).refine((url) => {
   const parsed = new URL(url);
@@ -16,6 +14,9 @@ const projects = defineCollection({
     abstract: z.string(),
     discipline: z.string(),
     order: z.number().int(),
+    tier: z.enum(['legendary', 'epic', 'rare', 'uncommon', 'common']).default('common'),
+    track: z.enum(['forecasting', 'ai', 'risk', 'statistics', 'analytics']),
+    metrics: z.array(z.object({ value: z.string(), label: z.string() })).max(2).default([]),
     status: z.enum(['Completed project', 'Documented project', 'Work in progress', 'Editable template']),
     statusDetail: z.string(),
     featured: z.boolean().default(true),
@@ -47,43 +48,4 @@ const projects = defineCollection({
   }),
 });
 
-const mediaPath = (extension: string) => z.string().regex(new RegExp(`^/media/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\\.(${extension})$`), 'Use a local /media/ path with a supported file extension.');
-const fieldnotes = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/fieldnotes' }),
-  schema: ({ image }) => z.object({
-    title: z.string().min(1),
-    kind: z.enum(['image', 'video']),
-    placement: z.enum(['fieldnotes', 'portrait']).default('fieldnotes'),
-    draft: z.boolean().default(false),
-    order: z.number().int().default(0),
-    date: z.iso.date().optional(),
-    image: image().optional(),
-    alt: z.string().optional(),
-    video: mediaPath('mp4|webm').optional(),
-    poster: image().optional(),
-    width: z.number().int().positive().optional(),
-    height: z.number().int().positive().optional(),
-    silent: z.boolean().default(false),
-    captions: mediaPath('vtt').optional(),
-    captionsLanguage: z.string().regex(/^[a-z]{2}(?:-[A-Z]{2})?$/).default('en'),
-    captionsLabel: z.string().min(1).default('English'),
-  }).superRefine((entry, ctx) => {
-    if (entry.draft) return;
-    const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-    if (entry.placement === 'portrait' && entry.kind !== 'image') issue('kind', 'The profile portrait must be an image.');
-    if (entry.kind === 'image') {
-      if (!entry.image) issue('image', 'Add a local image, or keep draft: true until it is uploaded.');
-      if (!entry.alt?.trim()) issue('alt', 'Describe the photograph for visitors who cannot see it.');
-    } else {
-      if (!entry.video) issue('video', 'Add the /media/ path of your uploaded MP4 or WebM file.');
-      if (!entry.width || !entry.height) issue('width', 'Set the video’s width and height to reserve the correct space.');
-      if (!entry.silent && !entry.captions) issue('captions', 'Add WebVTT captions for a video with meaningful audio, or set silent: true for a silent recording.');
-      for (const key of ['video', 'captions'] as const) {
-        const path = entry[key];
-        if (path && !existsSync(resolve('public', path.slice(1)))) issue(key, `Upload the missing file to public${path} before publishing this entry.`);
-      }
-    }
-  }),
-});
-
-export const collections = { projects, fieldnotes };
+export const collections = { projects };

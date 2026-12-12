@@ -7,38 +7,44 @@ import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectVisual from '../../components/ProjectVisual.astro';
 import TableauEmbed from '../../components/TableauEmbed.astro';
-import Arrow from '../../components/Arrow.astro';
 import { withBase } from '../../lib/paths';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort(compareProjects);
-  return projects.map((project, index) => ({ params: { id: project.id }, props: { project, next: projects[(index + 1) % projects.length], count: projects.length } }));
+  return projects.map((project, index) => ({ params: { id: project.id }, props: { project, next: projects[(index + 1) % projects.length], number: index + 1, count: projects.length } }));
 }
-interface Props { project: CollectionEntry<'projects'>; next: CollectionEntry<'projects'>; count: number; }
-const { project, next, count } = Astro.props;
+interface Props { project: CollectionEntry<'projects'>; next: CollectionEntry<'projects'>; number: number; count: number; }
+const { project, next, number, count } = Astro.props;
 const { data } = project;
 const { Content, headings } = await render(project);
 const toc = headings.filter(heading => heading.depth === 2);
 ---
 <BaseLayout title={data.title} description={data.abstract} article>
   <article class="case-study container">
+    <a class="back-link" href={withBase('#work')}>◀ All work</a>
     <header class="case-header">
-      <a class="back-link mono" href={withBase('#work')}>← All work</a>
-      <p class="eyebrow">{data.discipline}{data.year && ` / ${data.year}`}</p>
+      <p class="nx-section-head__index">CASE_{String(number).padStart(2, '0')} // {data.discipline}{data.year && ` · ${data.year}`}</p>
+      <span class={`nx-tag nx-chamfer nx-tag--${data.tier} case-tier`}>{data.tier}</span>
       <h1>{data.title}</h1>
-      <p class="case-abstract">{data.abstract}</p>
-      <div class="case-meta"><div><span class="eyebrow">Status</span><p>{data.status}</p></div><div><span class="eyebrow">Methods & tools</span><ul class="tag-list">{data.tags.map(tag => <li>{tag}</li>)}</ul></div></div>
+      <p class="body-lg case-abstract">{data.abstract}</p>
     </header>
-    <aside class="status-note" aria-label="Project status"><span class="status-dot" aria-hidden="true"></span><p>{data.statusDetail}</p></aside>
-    {data.cover ? <figure class="case-cover"><Image src={data.cover} alt={data.coverAlt || ''} widths={[640, 1120, 1600]} sizes="(max-width: 1120px) 100vw, 1120px" loading="eager" />{data.coverCaption && <figcaption>{data.coverCaption}</figcaption>}</figure> : <ProjectVisual kind={data.visual} large />}
+    <div class:list={['case-facts', { 'has-metrics': data.metrics.length }]}>
+      <aside class="nx-panel nx-chamfer" aria-label="Project status">
+        <header class="nx-panel__head"><h2 class="nx-panel__title">Brief</h2><span class="nx-tag nx-chamfer nx-tag--data">{data.status}</span></header>
+        <p>{data.statusDetail}</p>
+        <ul class="tag-row" aria-label="Methods and tools">{data.tags.map(tag => <li class="nx-tag nx-chamfer nx-tag--common">{tag}</li>)}</ul>
+      </aside>
+      {data.metrics.length > 0 && <dl class="case-metrics">{data.metrics.map(m => <div class="nx-metric nx-chamfer"><dt class="nx-metric__ctx">{m.label}</dt><dd class="nx-metric__value">{m.value}</dd></div>)}</dl>}
+    </div>
+    {data.cover ? <figure class="case-cover"><Image src={data.cover} alt={data.coverAlt || ''} widths={[640, 1120, 1600]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />{data.coverCaption && <figcaption class="caption">{data.coverCaption}</figcaption>}</figure> : <ProjectVisual kind={data.visual} large />}
     <div class="article-grid">
-      <aside class="article-sidebar"><nav aria-label="On this page"><p class="eyebrow">In this project</p><ol>{toc.map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></nav></aside>
+      <aside class="article-sidebar"><nav aria-label="On this page"><div class="nx-panel nx-chamfer"><p class="nx-section-head__index">In this case</p><ol>{toc.map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></div></nav></aside>
       <div class="article-content"><div class="prose"><Content /></div>
-        {data.figures.length > 0 && <section class="workbook-gallery" aria-labelledby="figures-title"><p class="eyebrow">Visual record</p><h2 id="figures-title">{data.galleryTitle}</h2><div class:list={['workbook-figures', { 'figures-full': data.galleryLayout === 'full' }]}>{data.figures.map(figure => <figure><Image src={figure.image} alt={figure.alt} format="png" loading="lazy" /><figcaption><h3>{figure.title}</h3><p>{figure.caption}</p></figcaption></figure>)}</div>{data.galleryNote && <p class="gallery-note">{data.galleryNote}</p>}</section>}
+        {data.figures.length > 0 && <section class="workbook-gallery" aria-labelledby="figures-title"><h2 id="figures-title">{data.galleryTitle}</h2><div class:list={['workbook-figures', { 'figures-full': data.galleryLayout === 'full' }]}>{data.figures.map(figure => <figure class="nx-chamfer"><Image src={figure.image} alt={figure.alt} format="png" loading="lazy" /><figcaption><h3>{figure.title}</h3><p>{figure.caption}</p></figcaption></figure>)}</div>{data.galleryNote && <p class="gallery-note">{data.galleryNote}</p>}</section>}
         {(data.tableau || data.visual === 'tableau' || data.tableauUrl) && <TableauEmbed url={data.tableauUrl} title={data.tableauTitle} />}
-        <section class="project-resources" aria-labelledby="resources-title"><p class="eyebrow">Further reading</p><h2 id="resources-title">Source & supporting work</h2>{data.links.length > 0 && <ul>{data.links.map(link => <li><a class="text-link" href={link.url}>{link.label}<Arrow diagonal /></a></li>)}</ul>}{data.downloads.length > 0 && <ul>{data.downloads.map(item => <li><a class="text-link" href={withBase(item.file)} download>{item.label}<span aria-hidden="true">↓</span></a></li>)}</ul>}{data.pendingLinks.length > 0 && <div class="pending-resources"><p>Links not yet provided</p><ul>{data.pendingLinks.map(label => <li>{label}</li>)}</ul></div>}</section>
+        <section class="project-resources" aria-labelledby="resources-title"><h2 id="resources-title">Source & supporting work</h2>{data.links.length > 0 && <ul>{data.links.map(link => <li><a href={link.url}>{link.label} ↗</a></li>)}</ul>}{data.downloads.length > 0 && <ul>{data.downloads.map(item => <li><a href={withBase(item.file)} download>{item.label}</a></li>)}</ul>}{data.pendingLinks.length > 0 && <div class="pending-resources"><p>Links not yet provided</p><ul>{data.pendingLinks.map(label => <li>{label}</li>)}</ul></div>}</section>
       </div>
     </div>
-    {count > 1 && <nav class="next-project" aria-label="Next project"><p class="eyebrow">Continue reading</p><a href={withBase(`work/${next.id}/`)}><span>{next.data.title}</span><Arrow /></a></nav>}
+    {count > 1 && <nav class="next-project" aria-label="Next project"><a class="nx-chamfer" href={withBase(`work/${next.id}/`)}><span class="nx-section-head__index">Next case ▶</span><span class="next-title">{next.data.title}</span></a></nav>}
   </article>
 </BaseLayout>

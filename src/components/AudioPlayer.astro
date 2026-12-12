@@ -1,0 +1,141 @@
+---
+import { withBase } from '../lib/paths';
+const sounds = Object.fromEntries(['ambience', 'shortEcho', 'longEcho', 'select', 'open', 'close', 'download_cv'].map(name => [name, withBase(`sfx/${name}.wav`)]));
+---
+<div class="player nx-chamfer" data-sounds={JSON.stringify(sounds)} role="group" aria-label="Audio controls" hidden>
+  <span class="player-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <p class="player-track"><span class="player-label">BGM // <span class="player-state">Stopped</span></span><span>Ambience</span></p>
+  <button class="nx-btn nx-chamfer player-music" type="button">Play</button>
+  <button class="nx-btn nx-chamfer player-sfx" type="button" aria-pressed="true">SFX on</button>
+</div>
+
+<script>
+  const player = document.querySelector<HTMLElement>('.player');
+  if (player) {
+    const music = player.querySelector<HTMLButtonElement>('.player-music')!;
+    const sfx = player.querySelector<HTMLButtonElement>('.player-sfx')!;
+    const state = player.querySelector<HTMLElement>('.player-state')!;
+    // Choices survive page changes and later visits; storage can be unavailable in private modes.
+    const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* keep going without memory */ } };
+    let wantsMusic = read('audio-music') !== 'off';
+    let wantsSfx = read('audio-sfx') !== 'off';
+    player.hidden = false;
+
+    const urls: Record<string, string> = JSON.parse(player.dataset.sounds!);
+    const load = (output: AudioContext, cache: Map<string, Promise<AudioBuffer>>, name: string) => {
+      if (!cache.has(name)) {
+        const buffer = fetch(urls[name]).then(r => r.arrayBuffer()).then(data => output.decodeAudioData(data));
+        buffer.catch(() => cache.delete(name));
+        cache.set(name, buffer);
+      }
+      return cache.get(name)!;
+    };
+    const play = (output: AudioContext, buffer: AudioBuffer, volume: number, loop = false) => {
+      const source = output.createBufferSource(), gain = output.createGain();
+      source.buffer = buffer;
+      source.loop = loop;
+      gain.gain.value = volume;
+      source.connect(gain).connect(output.destination);
+      source.start();
+    };
+
+    // Background: a looping ambience, with a short and a long echo dropped in at random moments.
+    const mix = {
+      ambience: { volume: 0.3, loop: true },
+      shortEcho: { volume: 0.18, interval: [8000, 20000] },
+      longEcho: { volume: 0.22, interval: [20000, 45000] },
+    };
+    const bed = new Map<string, Promise<AudioBuffer>>();
+    const timers = new Map<string, number>();
+    let room: AudioContext | undefined;
+    let playing = false;
+    let looping = false;
+    const paint = (label = playing ? 'Playing' : 'Stopped') => {
+      player.classList.toggle('is-playing', playing);
+      state.textContent = label;
+      music.textContent = playing ? 'Pause' : 'Play';
+      music.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} background music`);
+    };
+    const echo = (name: 'shortEcho' | 'longEcho') => {
+      const { volume, interval: [min, max] } = mix[name];
+      timers.set(name, window.setTimeout(() => {
+        load(room!, bed, name).then(buffer => { if (playing) play(room!, buffer, volume); }).catch(() => {});
+        echo(name);
+      }, min + Math.random() * (max - min)));
+    };
+    const stop = () => {
+      playing = false;
+      timers.forEach(clearTimeout);
+      room?.suspend();
+      paint();
+    };
+    // Browsers only allow sound after a gesture: until then the context stays suspended and nothing is downloaded.
+    const start = async () => {
+      if (playing || !wantsMusic) return;
+      room ??= new AudioContext();
+      await Promise.race([room.resume(), new Promise(done => setTimeout(done, 200))]);
+      if (room.state !== 'running' || playing || !wantsMusic) return;
+      playing = true;
+      paint(looping ? 'Playing' : 'Loading');
+      try {
+        const buffer = await load(room, bed, 'ambience');
+        if (!looping) { play(room, buffer, mix.ambience.volume, mix.ambience.loop); looping = true; }
+        if (!playing) return;
+        paint();
+        timers.forEach(clearTimeout);
+        echo('shortEcho');
+        echo('longEcho');
+      } catch { stop(); }
+    };
+    paint();
+    if (navigator.userActivation?.hasBeenActive) start();
+    const gesture = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.player')) return;
+      start();
+    };
+    addEventListener('pointerup', gesture);
+    addEventListener('keydown', gesture);
+    music.addEventListener('click', () => {
+      wantsMusic = !playing;
+      write('audio-music', wantsMusic ? 'on' : 'off');
+      if (wantsMusic) start(); else stop();
+    });
+
+    // Effects have their own context, so pausing the background does not silence them.
+    const cues = new Map<string, Promise<AudioBuffer>>();
+    let context: AudioContext | undefined;
+    const effect = (name: string) => {
+      if (!wantsSfx || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+      context ??= new AudioContext();
+      const output = context;
+      if (output.state === 'suspended') output.resume();
+      load(output, cues, name).then(buffer => play(output, buffer, 0.45)).catch(() => {});
+    };
+    const paintSfx = () => { sfx.textContent = wantsSfx ? 'SFX on' : 'SFX off'; sfx.setAttribute('aria-pressed', String(wantsSfx)); sfx.classList.toggle('is-active', wantsSfx); };
+    paintSfx();
+    sfx.addEventListener('click', () => { wantsSfx = !wantsSfx; write('audio-sfx', wantsSfx ? 'on' : 'off'); paintSfx(); effect('select'); });
+
+    const targets = 'a[href], button, .skill-graph [data-node]';
+    // Clicks: forward to another page "opens", going back "closes", a download has its own cue, the rest "selects".
+    document.addEventListener('click', event => {
+      if (!(event.target instanceof Element)) return;
+      const target = event.target.closest(targets);
+      if (!target || target === sfx) return;
+      if (target.matches('.nav-toggle')) return effect(target.getAttribute('aria-expanded') === 'true' ? 'open' : 'close');
+      if (!(target instanceof HTMLAnchorElement)) return effect('select');
+      if (target.hasAttribute('download')) return effect('download_cv');
+      const url = new URL(target.href);
+      const samePage = url.origin === location.origin && url.pathname === location.pathname;
+      if (samePage) return effect(url.hash === '#top' ? 'close' : 'select');
+      const back = target.matches('.back-link, .nx-nav__brand') || (url.origin === location.origin && document.querySelector('.case-study') !== null && Boolean(url.hash));
+      effect(back ? 'close' : 'open');
+      // Give the cue a moment before the page is replaced. New tabs and modified clicks are left to the browser.
+      const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !target.target;
+      if (wantsSfx && plain && url.protocol.startsWith('http') && !event.defaultPrevented) {
+        event.preventDefault();
+        setTimeout(() => location.assign(url), 180);
+      }
+    });
+  }
+</script>

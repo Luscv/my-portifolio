@@ -13,6 +13,6 @@ export default defineConfig({
       remarkPlugins: [remarkMath],
       rehypePlugins: [[rehypeKatex, { strict: 'error', trust: false }]],
     }),
-    shikiConfig: { theme: 'github-light', wrap: true },
+    shikiConfig: { theme: 'vesper', wrap: true },
   },
 });

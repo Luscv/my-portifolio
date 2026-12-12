@@ -3,6 +3,9 @@ title: Replace with the verified project title
 abstract: Replace with a short, factual description of the problem and confirmed work.
 discipline: Replace with the discipline
 order: 7
+tier: common # weight: legendary > epic > rare > uncommon > common
+track: statistics # forecasting | ai | risk | statistics | analytics
+metrics: [] # up to two verified figures: { value: "1,000", label: "records" }
 status: Work in progress
 statusDetail: Summarize the project's objective, solution, and technical approach.
 featured: true

@@ -1,0 +1,10 @@
+---
+interface Props { index: string; topic: string; id: string; }
+const { index, topic, id } = Astro.props;
+---
+<header class="nx-section-head">
+  <p class="nx-section-head__index">PART_{index} // {topic}</p>
+  <h2 class="nx-section-head__title" id={id}><slot name="title" /></h2>
+  <div class="nx-section-head__rule" aria-hidden="true"></div>
+  <p class="nx-section-head__lead"><slot /></p>
+</header>

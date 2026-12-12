@@ -2,4 +2,11 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '../lib/paths';
 ---
-<BaseLayout title="Page not found" noindex canonicalPath={withBase('404.html')}><section class="not-found container"><p class="eyebrow">404 / An unexpected observation</p><h1>This page falls<br /><em>outside the sample.</em></h1><p>The page may have moved, or the address may be incomplete.</p><a class="text-link" href={withBase()}>Return to the portfolio →</a></section></BaseLayout>
+<BaseLayout title="Page not found" noindex canonicalPath={withBase('404.html')}>
+  <section class="container not-found">
+    <p class="nx-section-head__index">Error // 404</p>
+    <h1 class="display-md">This page falls outside the sample.</h1>
+    <p>⚠ The page may have moved, or the address may be incomplete.</p>
+    <a class="nx-btn nx-btn--primary nx-chamfer" href={withBase()}>Return to the portfolio</a>
+  </section>
+</BaseLayout>
